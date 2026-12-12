@@ -1,6 +1,6 @@
 from odoo.addons.account.tests.common import AccountTestInvoicingCommon
 from odoo.tests import tagged
-from odoo.exceptions import ValidationError
+from odoo.exceptions import UserError, ValidationError
 from odoo import Command
 
 
@@ -162,3 +162,37 @@ class TestCollaborativeInvoice(AccountTestInvoicingCommon):
         with self.assertRaises(UserError) as cm:
             col_alice.action_send_reminder()
         self.assertIn("has already paid", str(cm.exception))
+
+    def test_split_equally_rounds_on_last_collaborator(self):
+        invoice = self.env['account.move'].create({
+            'move_type': 'out_invoice',
+            'partner_id': self.partner_a.id,
+            'invoice_date': '2026-06-08',
+            'invoice_line_ids': [Command.create({'name': 'Services', 'price_unit': 100, 'tax_ids': [Command.clear()]})],
+        })
+        self.env['account.move.collaborator'].create([
+            {'move_id': invoice.id, 'contributor_id': partner.id, 'amount': 0}
+            for partner in (self.partner_alice, self.partner_bob, self.partner_charlie)
+        ])
+        self.assertEqual(invoice.collaborator_unassigned, 100.0)
+        invoice.action_split_collaborators_equally()
+        self.assertEqual(invoice.collaborator_ids.mapped('amount'), [33.33, 33.33, 33.34])
+        self.assertEqual(invoice.collaborator_unassigned, 0.0)
+        invoice.action_post()
+        self.assertEqual(invoice.state, 'posted')
+
+    def test_split_equally_refused_on_posted_invoice(self):
+        invoice = self.env['account.move'].create({
+            'move_type': 'out_invoice',
+            'partner_id': self.partner_a.id,
+            'invoice_date': '2026-06-08',
+            'invoice_line_ids': [Command.create({'name': 'Services', 'price_unit': 90, 'tax_ids': [Command.clear()]})],
+        })
+        self.env['account.move.collaborator'].create([
+            {'move_id': invoice.id, 'contributor_id': self.partner_alice.id, 'amount': 45},
+            {'move_id': invoice.id, 'contributor_id': self.partner_bob.id, 'amount': 45},
+        ])
+        invoice.action_post()
+        with self.assertRaises(UserError):
+            invoice.action_split_collaborators_equally()
+
