@@ -1,6 +1,6 @@
 {
     'name': 'Idealis - Collaborative Invoicing',
-    'version': '19.0.1.0.0',
+    'version': '19.0.1.1.0',
     'summary': 'Split payments among multiple contributors',
     'category': 'Accounting',
     'depends': ['account'],

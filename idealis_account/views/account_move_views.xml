@@ -7,6 +7,11 @@
         <field name="arch" type="xml">
             <xpath expr="//page[@id='invoice_tab']" position="after">
                 <page string="Collaborators" name="collaborators">
+                    <div class="d-flex align-items-center gap-3 mb-2" invisible="not collaborator_ids">
+                        <button name="action_split_collaborators_equally" type="object" string="Split equally" class="btn-secondary" invisible="state != 'draft'"/>
+                        <span class="text-muted">Unassigned amount:</span>
+                        <field name="collaborator_unassigned" readonly="1"/>
+                    </div>
                     <field name="collaborator_ids"/>
                 </page>
             </xpath>
