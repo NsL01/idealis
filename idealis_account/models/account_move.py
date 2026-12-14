@@ -37,9 +37,7 @@ class AccountMove(models.Model):
             if not collaborators:
                 raise UserError(_("Add at least one collaborator before splitting the invoice."))
             share = move.currency_id.round(move.amount_total / len(collaborators))
-            for col in collaborators[:-1]:
-                col.amount = share
-            collaborators[-1].amount = move.currency_id.round(move.amount_total - share * (len(collaborators) - 1))
+            collaborators.write({'amount': share})
         return True
 
     @api.constrains('state', 'collaborator_ids')
